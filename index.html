@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathWorld — Aprende Matemáticas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3e;
+    --text: #e8e8f0;
+    --muted: #7a7a9a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 17px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(91,143,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,143,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+    position: relative;
+  }
+
+  header::after {
+    content: '∑ ∫ π √ ∞';
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.4;
+    letter-spacing: 8px;
+    white-space: nowrap;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, #f0c040 0%, #fff 50%, #5b8fff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #5b8fff;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .topics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 56px;
+  }
+
+  .topic-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .topic-card:nth-child(1){animation-delay:.05s}
+  .topic-card:nth-child(2){animation-delay:.10s}
+  .topic-card:nth-child(3){animation-delay:.15s}
+  .topic-card:nth-child(4){animation-delay:.20s}
+  .topic-card:nth-child(5){animation-delay:.25s}
+  .topic-card:nth-child(6){animation-delay:.30s}
+  .topic-card:nth-child(7){animation-delay:.35s}
+  .topic-card:nth-child(8){animation-delay:.40s}
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(24px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .topic-card::before {
+    content:'';
+    position:absolute;
+    top:0;left:0;right:0;
+    height:3px;
+    background:var(--card-accent,#f0c040);
+    border-radius:16px 16px 0 0;
+    transform:scaleX(0);
+    transition:transform 0.3s ease;
+    transform-origin:left;
+  }
+
+  .topic-card:hover {
+    transform:translateY(-6px) scale(1.02);
+    border-color:var(--card-accent,#f0c040);
+    box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 30px -10px var(--card-accent,#f0c040);
+  }
+
+  .topic-card:hover::before { transform:scaleX(1); }
+
+  .topic-icon { font-size:36px; margin-bottom:14px; display:block; }
+
+  .topic-name {
+    font-family:'Playfair Display',serif;
+    font-size:19px;
+    font-weight:700;
+    color:var(--text);
+    margin-bottom:6px;
+  }
+
+  .topic-desc { font-size:13px; color:var(--muted); line-height:1.5; }
+
+  #content-panel { display:none; animation:slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+
+  @keyframes slideIn {
+    from { opacity:0; transform:translateY(30px) scale(0.98); }
+    to   { opacity:1; transform:translateY(0) scale(1); }
+  }
+
+  .panel-header {
+    display:flex;
+    align-items:center;
+    gap:16px;
+    margin-bottom:32px;
+    flex-wrap:wrap;
+  }
+
+  .back-btn {
+    background:var(--card);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:10px 20px;
+    border-radius:100px;
+    cursor:pointer;
+    font-family:'DM Mono',monospace;
+    font-size:13px;
+    letter-spacing:1px;
+    transition:all 0.2s;
+  }
+  .back-btn:hover { background:var(--border); transform:translateX(-3px); }
+
+  .panel-title {
+    font-family:'Playfair Display',serif;
+    font-size:32px;
+    font-weight:900;
+  }
+
+  .tabs {
+    display:flex;
+    gap:4px;
+    margin-bottom:28px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:6px;
+    width:fit-content;
+    flex-wrap:wrap;
+  }
+
+  .tab-btn {
+    background:none;
+    border:none;
+    color:var(--muted);
+    padding:10px 22px;
+    border-radius:10px;
+    cursor:pointer;
+    font-family:'DM Sans',sans-serif;
+    font-size:15px;
+    font-weight:500;
+    transition:all 0.2s;
+  }
+
+  .tab-btn.active { color:#000; }
+
+  .content-section { display:none; }
+  .content-section.active { display:block; animation:fadeUp 0.3s ease; }
+
+  .summary-card {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:36px;
+    margin-bottom:20px;
+  }
+
+  .summary-card h3 {
+    font-family:'Playfair Display',serif;
+    font-size:26px;
+    font-weight:700;
+    margin-bottom:18px;
+    color:var(--accent-color,#f0c040);
+  }
+
+  .summary-card h4 {
+    font-family:'Playfair Display',serif;
+    font-size:21px;
+    font-weight:700;
+    margin:28px 0 14px;
+    color:var(--accent-color,#f0c040);
+    opacity:0.85;
+  }
+
+  /* TEXTOS MÁS GRANDES */
+  .summary-card p {
+    color:#d0d0e8;
+    line-height:1.9;
+    font-size:17px;
+    margin-bottom:16px;
+  }
+
+  .formula-box {
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-left:4px solid var(--accent-color,#f0c040);
+    border-radius:8px;
+    padding:22px 26px;
+    margin:16px 0;
+    font-family:'DM Mono',monospace;
+    font-size:15px;
+    color:var(--accent-color,#f0c040);
+    line-height:2.2;
+    overflow-x:auto;
+  }
+
+  /* TABLA */
+  .data-table {
+    width:100%;
+    border-collapse:collapse;
+    margin:20px 0;
+    font-size:15px;
+  }
+
+  .data-table th {
+    background:rgba(255,255,255,0.06);
+    color:var(--accent-color,#c96bff);
+    font-family:'DM Mono',monospace;
+    font-size:12px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    padding:12px 14px;
+    text-align:center;
+    border:1px solid var(--border);
+  }
+
+  .data-table td {
+    padding:11px 14px;
+    border:1px solid var(--border);
+    text-align:center;
+    color:#c8c8e0;
+    font-size:15px;
+  }
+
+  .data-table tr:nth-child(even) td { background:rgba(255,255,255,0.02); }
+
+  .data-table .highlight-row td {
+    background:rgba(201,107,255,0.1);
+    color:#c96bff;
+    font-weight:600;
+  }
+
+  .chart-container {
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:20px;
+    margin:24px 0;
+    position:relative;
+    height:300px;
+  }
+
+  .chart-title {
+    font-family:'DM Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:3px;
+    text-transform:uppercase;
+    margin:28px 0 4px;
+    text-align:center;
+  }
+
+  /* EJERCICIOS */
+  .exercise {
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:32px;
+    margin-bottom:16px;
+  }
+
+  .exercise-num {
+    font-family:'DM Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+
+  .exercise-problem {
+    font-family:'Playfair Display',serif;
+    font-size:21px;
+    font-weight:700;
+    color:var(--text);
+    margin-bottom:20px;
+    line-height:1.4;
+  }
+
+  .show-btn {
+    background:none;
+    border:2px solid var(--accent-color,#f0c040);
+    color:var(--accent-color,#f0c040);
+    padding:11px 28px;
+    border-radius:100px;
+    cursor:pointer;
+    font-family:'DM Mono',monospace;
+    font-size:13px;
+    letter-spacing:1px;
+    transition:all 0.25s;
+  }
+
+  .show-btn:hover { background:var(--accent-color,#f0c040); color:#000; }
+
+  .solution {
+    display:none;
+    margin-top:20px;
+    padding-top:20px;
+    border-top:1px dashed var(--border);
+    animation:fadeUp 0.3s ease;
+  }
+
+  .solution.visible { display:block; }
+
+  .solution-step {
+    display:flex;
+    gap:16px;
+    margin-bottom:14px;
+    align-items:flex-start;
+  }
+
+  .step-num {
+    min-width:30px;
+    height:30px;
+    background:var(--accent-color,#f0c040);
+    color:#000;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'DM Mono',monospace;
+    font-size:13px;
+    font-weight:700;
+    flex-shrink:0;
+    margin-top:2px;
+  }
+
+  .step-text {
+    font-size:16px;
+    color:#c8c8e0;
+    line-height:1.8;
+    font-family:'DM Mono',monospace;
+  }
+
+  .result-box {
+    background:rgba(240,192,64,0.08);
+    border:1px solid var(--accent-color,#f0c040);
+    border-radius:10px;
+    padding:14px 20px;
+    margin-top:16px;
+    font-family:'DM Mono',monospace;
+    font-size:16px;
+    color:var(--accent-color,#f0c040);
+    font-weight:600;
+  }
+
+  footer {
+    text-align:center;
+    padding:40px 0;
+    font-family:'DM Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:2px;
+    opacity:0.5;
+  }
+
+  @media(max-width:600px){
+    .tabs{width:100%;}
+    .tab-btn{padding:8px 12px;font-size:13px;}
+    .summary-card{padding:20px 16px;}
+    .exercise{padding:20px 14px;}
+    .formula-box{font-size:13px;padding:16px;}
+    .data-table{font-size:13px;}
+    .data-table th,.data-table td{padding:8px 8px;}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>MathWorld</h1>
+    <p class="subtitle">Tu guía interactiva de matemáticas</p>
+  </header>
+
+  <div id="topics-view">
+    <p class="section-label">Elige un tema</p>
+    <div class="topics-grid" id="topics-grid"></div>
+  </div>
+
+  <div id="content-panel">
+    <div class="panel-header">
+      <button class="back-btn" onclick="goBack()">← Volver</button>
+      <div>
+        <div id="panel-icon" style="font-size:28px;margin-bottom:4px"></div>
+        <div class="panel-title" id="panel-title"></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('summary',this)">📖 Resumen</button>
+      <button class="tab-btn" onclick="switchTab('exercises',this)">✏️ Ejercicios</button>
+    </div>
+    <div class="content-section active" id="summary-section"></div>
+    <div class="content-section" id="exercises-section"></div>
+  </div>
+
+  <footer>MathWorld · Aprendizaje Interactivo en Español</footer>
+</div>
+
+<script>
+const topics = [
+  {
+    id:'fracciones', name:'Fracciones', icon:'½',
+    desc:'Suma, resta, multiplicación y división',
+    accent:'#f0c040',
+    summary:{
+      title:'¿Qué es una fracción?',
+      content:[
+        {type:'p',text:'Una fracción representa una parte de un todo. Se escribe como <strong>a/b</strong>, donde <strong>a</strong> es el numerador (parte que tomamos) y <strong>b</strong> es el denominador (total de partes iguales). El denominador nunca puede ser cero.'},
+        {type:'formula',text:'Fracción = Numerador / Denominador\n\nEjemplo: 3/4 → tomamos 3 de 4 partes iguales'},
+        {type:'h4',text:'Suma y Resta'},
+        {type:'p',text:'Se necesita igual denominador. Si los denominadores son distintos, buscamos el Mínimo Común Múltiplo (MCM) y convertimos las fracciones antes de operar.'},
+        {type:'formula',text:'a/b + c/b = (a+c)/b\n\na/b + c/d = (a·d + c·b) / (b·d)'},
+        {type:'h4',text:'Multiplicación'},
+        {type:'p',text:'Se multiplican numeradores entre sí y denominadores entre sí. Es la operación más directa con fracciones.'},
+        {type:'formula',text:'a/b × c/d = (a·c) / (b·d)'},
+        {type:'h4',text:'División'},
+        {type:'p',text:'Se multiplica la primera fracción por el recíproco (inverso) de la segunda fracción.'},
+        {type:'formula',text:'a/b ÷ c/d = a/b × d/c = (a·d) / (b·c)'},
+      ]
+    },
+    exercises:[
+      {problem:'¿Cuánto es 1/4 + 2/4?',steps:['Los denominadores son iguales (4), sumamos directamente.','1/4 + 2/4 = (1+2)/4','= 3/4'],result:'3/4'},
+      {problem:'¿Cuánto es 1/3 + 1/2?',steps:['Denominadores distintos. MCM(3,2) = 6.','1/3 = 2/6  y  1/2 = 3/6','2/6 + 3/6 = (2+3)/6 = 5/6'],result:'5/6'},
+      {problem:'¿Cuánto es (3/5) × (2/3)?',steps:['Multiplicamos numeradores: 3×2 = 6','Multiplicamos denominadores: 5×3 = 15','6/15 → simplificamos ÷3 → 2/5'],result:'2/5'},
+    ]
+  },
+  {
+    id:'ecuaciones', name:'Ecuaciones', icon:'x²',
+    desc:'Lineales y cuadráticas',
+    accent:'#5b8fff',
+    summary:{
+      title:'Ecuaciones paso a paso',
+      content:[
+        {type:'p',text:'Una ecuación es una igualdad entre dos expresiones que contiene una incógnita (usualmente <em>x</em>). Resolver la ecuación significa encontrar el valor de la incógnita que hace verdadera la igualdad.'},
+        {type:'h4',text:'Ecuación Lineal'},
+        {type:'p',text:'La incógnita tiene exponente 1. Se despeja realizando operaciones inversas a ambos lados de la igualdad.'},
+        {type:'formula',text:'ax + b = 0\n\n→  x = −b / a'},
+        {type:'h4',text:'Ecuación Cuadrática'},
+        {type:'p',text:'La incógnita tiene exponente 2. Se usa la fórmula general (también llamada fórmula cuadrática o de Bhaskara).'},
+        {type:'formula',text:'ax² + bx + c = 0\n\nFórmula general:\n  x = (−b ± √(b²−4ac)) / 2a\n\nDiscriminante: Δ = b²−4ac\n  Δ > 0  →  2 soluciones reales\n  Δ = 0  →  1 solución real (doble)\n  Δ < 0  →  sin soluciones reales'},
+      ]
+    },
+    exercises:[
+      {problem:'Resolver: 2x + 6 = 0',steps:['Restamos 6 en ambos lados: 2x = −6','Dividimos entre 2: x = −6/2','x = −3'],result:'x = −3'},
+      {problem:'Resolver: 3x − 4 = 11',steps:['Sumamos 4 en ambos lados: 3x = 15','Dividimos entre 3: x = 15/3','x = 5'],result:'x = 5'},
+      {problem:'Resolver: x² − 5x + 6 = 0',steps:['a=1, b=−5, c=6','Δ = (−5)²−4·1·6 = 25−24 = 1','x = (5 ± √1)/2 = (5 ± 1)/2','x₁=(5+1)/2=3  y  x₂=(5−1)/2=2'],result:'x₁ = 3  y  x₂ = 2'},
+    ]
+  },
+  {
+    id:'geometria', name:'Geometría', icon:'△',
+    desc:'Áreas, perímetros y figuras',
+    accent:'#ff6b6b',
+    summary:{
+      title:'Figuras y sus fórmulas',
+      content:[
+        {type:'p',text:'La geometría estudia las formas, tamaños y posiciones de las figuras en el espacio. Conocer las fórmulas de área y perímetro es fundamental para resolver problemas del mundo real.'},
+        {type:'formula',text:'Cuadrado\n  Área = l²             Perímetro = 4l\n\nRectángulo\n  Área = base × altura   Perímetro = 2(b+h)\n\nTriángulo\n  Área = (base × altura)/2\n  Perímetro = a+b+c\n\nCírculo\n  Área = π·r²           Circunferencia = 2πr'},
+        {type:'h4',text:'Teorema de Pitágoras'},
+        {type:'p',text:'Aplica en triángulos rectángulos. El cuadrado de la hipotenusa es igual a la suma de los cuadrados de los catetos. Es uno de los teoremas más usados de la matemática.'},
+        {type:'formula',text:'a² + b² = c²\n\n(c = hipotenusa,  a y b = catetos)'},
+      ]
+    },
+    exercises:[
+      {problem:'Un rectángulo tiene base 8 cm y altura 5 cm. ¿Cuál es su área?',steps:['Fórmula: Área = base × altura','Área = 8 × 5','Área = 40 cm²'],result:'Área = 40 cm²'},
+      {problem:'Un triángulo tiene base 10 m y altura 6 m. ¿Cuál es su área?',steps:['Fórmula: Área = (base × altura)/2','Área = (10×6)/2 = 60/2','Área = 30 m²'],result:'Área = 30 m²'},
+      {problem:'Un triángulo rectángulo tiene catetos de 3 y 4. ¿Cuánto mide la hipotenusa?',steps:['Teorema de Pitágoras: c² = a²+b²','c² = 3²+4² = 9+16 = 25','c = √25 = 5'],result:'Hipotenusa = 5'},
+    ]
+  },
+  {
+    id:'porcentajes', name:'Porcentajes', icon:'%',
+    desc:'Cálculo de partes de un todo',
+    accent:'#6bffb8',
+    summary:{
+      title:'Porcentaje: el lenguaje del día a día',
+      content:[
+        {type:'p',text:'Un porcentaje indica cuántas partes de 100 representa una cantidad. Se usa en descuentos, intereses bancarios, estadísticas y muchas situaciones cotidianas.'},
+        {type:'formula',text:'X% de N = (X × N) / 100\n\nPorcentaje de A respecto a B:\n  % = (A/B) × 100\n\nAumento porcentual:\n  Nuevo = Original × (1 + X/100)\n\nDescuento porcentual:\n  Nuevo = Original × (1 − X/100)'},
+        {type:'p',text:'<strong>Truco mental:</strong> para calcular el 10% divide entre 10. Para el 5% divide entre 20. Para el 1% divide entre 100. Con estos bloques puedes calcular casi cualquier porcentaje rápidamente y de forma mental.'},
+      ]
+    },
+    exercises:[
+      {problem:'¿Cuánto es el 25% de 200?',steps:['Fórmula: (25×200)/100','= 5000/100','= 50'],result:'25% de 200 = 50'},
+      {problem:'Un producto vale $80 y tiene 15% de descuento. ¿Cuál es el precio final?',steps:['Precio final = 80×(1−15/100)','= 80×0.85','= $68'],result:'Precio final = $68'},
+      {problem:'40 de 160 estudiantes aprobaron. ¿Qué porcentaje es?',steps:['% = (40/160)×100','= 0.25×100','= 25%'],result:'El 25% aprobó'},
+    ]
+  },
+  {
+    id:'estadistica', name:'Estadística', icon:'📊',
+    desc:'Media, moda, mediana y datos agrupados',
+    accent:'#c96bff',
+    special:'estadistica'
+  },
+  {
+    id:'potencias', name:'Potencias y Raíces', icon:'aⁿ',
+    desc:'Leyes de exponentes',
+    accent:'#ff9f43',
+    summary:{
+      title:'Potencias: multiplicación repetida',
+      content:[
+        {type:'p',text:'Una potencia <strong>aⁿ</strong> significa multiplicar la base (a) por sí misma n veces. Las raíces son la operación inversa: √a es el número que multiplicado por sí mismo da como resultado a.'},
+        {type:'formula',text:'Leyes de exponentes:\n\n  aᵐ × aⁿ = aᵐ⁺ⁿ     (misma base → suma exponentes)\n  aᵐ ÷ aⁿ = aᵐ⁻ⁿ     (misma base → resta exponentes)\n  (aᵐ)ⁿ  = aᵐˣⁿ     (potencia de potencia → multiplica)\n  a⁰     = 1         (cualquier base ≠ 0)\n  a⁻ⁿ    = 1/aⁿ      (exponente negativo = recíproco)\n  √a     = a^(1/2)   (raíz = exponente fraccionario)'},
+      ]
+    },
+    exercises:[
+      {problem:'Simplificar: 2³ × 2⁴',steps:['Misma base (2), sumamos exponentes.','2³×2⁴ = 2^(3+4)','= 2⁷ = 128'],result:'2⁷ = 128'},
+      {problem:'Calcular: (3²)³',steps:['Potencia de potencia: multiplicamos exponentes.','(3²)³ = 3^(2×3)','= 3⁶ = 729'],result:'3⁶ = 729'},
+      {problem:'Simplificar: 5⁶ ÷ 5³',steps:['Misma base, restamos exponentes.','5⁶÷5³ = 5^(6−3)','= 5³ = 125'],result:'5³ = 125'},
+    ]
+  },
+  {
+    id:'proporciones', name:'Proporciones', icon:'⚖️',
+    desc:'Regla de tres simple y compuesta',
+    accent:'#54a0ff',
+    summary:{
+      title:'Proporción y regla de tres',
+      content:[
+        {type:'p',text:'Una proporción es la igualdad entre dos razones. La regla de tres permite encontrar un valor desconocido a partir de tres valores conocidos. Es una de las herramientas más útiles de la matemática aplicada.'},
+        {type:'formula',text:'Proporción: a/b = c/d  →  a·d = b·c\n\nRegla de tres DIRECTA:\n  (Si A aumenta, B también aumenta)\n  A ——→ B\n  C ——→ X = (C×B) / A\n\nRegla de tres INVERSA:\n  (Si A aumenta, B disminuye)\n  A ——→ B\n  C ——→ X = (A×B) / C'},
+        {type:'p',text:'<strong>Clave:</strong> identifica si la relación es directa (mismo sentido) o inversa (sentido contrario) antes de aplicar la fórmula. Esto determina cuál usar.'},
+      ]
+    },
+    exercises:[
+      {problem:'Si 4 kg de manzanas cuestan $12, ¿cuánto cuestan 10 kg?',steps:['Relación directa: más kg → más dinero.','X = (10×12)/4 = 120/4','= $30'],result:'10 kg = $30'},
+      {problem:'6 obreros terminan una obra en 12 días. ¿En cuántos días la harían 9 obreros?',steps:['Relación inversa: más obreros → menos días.','X = (6×12)/9 = 72/9','= 8 días'],result:'8 días'},
+      {problem:'Un auto recorre 150 km en 2 horas. ¿Cuánto recorre en 5 horas?',steps:['Relación directa: más tiempo → más distancia.','X = (5×150)/2 = 750/2','= 375 km'],result:'375 km'},
+    ]
+  },
+  {
+    id:'numeros', name:'Números', icon:'123',
+    desc:'Naturales, enteros, racionales',
+    accent:'#01eae8',
+    summary:{
+      title:'El universo de los números',
+      content:[
+        {type:'p',text:'Los números se organizan en conjuntos anidados, cada uno más amplio que el anterior. Comprender esta jerarquía es la base de toda la matemática.'},
+        {type:'formula',text:'ℕ Naturales:   {0, 1, 2, 3, ...}\nℤ Enteros:     {..., −2, −1, 0, 1, 2, ...}\nℚ Racionales:  números expresables como a/b (b≠0)\nℝ Reales:      racionales + irracionales (π, √2 ...)\n\nIrracionales: no se pueden escribir como fracción exacta\nEjemplos:  π ≈ 3.14159...   y   √2 ≈ 1.41421...'},
+        {type:'h4',text:'Valor Absoluto y Reglas de Signos'},
+        {type:'p',text:'El <strong>valor absoluto |n|</strong> representa la distancia de un número al cero en la recta numérica. Siempre es positivo o cero: |−5| = 5 y |5| = 5.'},
+        {type:'formula',text:'Reglas de signos en multiplicación/división:\n  (+) × (+) = +\n  (−) × (−) = +\n  (+) × (−) = −\n  (−) × (+) = −'},
+      ]
+    },
+    exercises:[
+      {problem:'¿Cuánto es (−3) × (−4)?',steps:['Negativo × negativo = positivo','(−3)×(−4) = +(3×4)','= +12'],result:'12'},
+      {problem:'Ordenar de menor a mayor: −5, 2, −1, 0, 3',steps:['Los negativos van a la izquierda del 0 en la recta numérica.','Entre negativos: −5 < −1','Orden final: −5, −1, 0, 2, 3'],result:'−5 < −1 < 0 < 2 < 3'},
+      {problem:'¿Es racional el número 0.333...?',steps:['Sí, porque 0.333... = 1/3','Todo decimal periódico (que se repite) puede escribirse como fracción.','0.333... = 1/3 ∈ ℚ'],result:'Sí, es racional: 1/3'},
+    ]
+  },
+];
+
+// ── Estado global ─────────────────────────────────────────────
+let currentAccent = '#f0c040';
+let chartsBuilt = false;
+
+// ── INIT ──────────────────────────────────────────────────────
+function init() {
+  const grid = document.getElementById('topics-grid');
+  topics.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'topic-card';
+    card.style.setProperty('--card-accent', t.accent);
+    card.innerHTML = `<span class="topic-icon">${t.icon}</span><div class="topic-name">${t.name}</div><div class="topic-desc">${t.desc}</div>`;
+    card.onclick = () => openTopic(t);
+    grid.appendChild(card);
+  });
+}
+
+function openTopic(topic) {
+  currentAccent = topic.accent;
+  chartsBuilt = false;
+  document.getElementById('topics-view').style.display = 'none';
+  const panel = document.getElementById('content-panel');
+  panel.style.display = 'block';
+  document.getElementById('panel-icon').textContent = topic.icon;
+  document.getElementById('panel-title').textContent = topic.name;
+  document.getElementById('panel-title').style.color = topic.accent;
+
+  // reset tabs
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.style.background=''; b.style.color=''; });
+  const firstTab = document.querySelector('.tab-btn');
+  firstTab.classList.add('active');
+  firstTab.style.background = topic.accent;
+  firstTab.style.color = '#000';
+
+  document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('summary-section').classList.add('active');
+
+  if (topic.special === 'estadistica') {
+    buildEstadisticaSummary();
+    buildEstadisticaExercises(topic.accent);
+  } else {
+    buildSummary(topic);
+    buildExercises(topic.exercises, topic.accent);
+  }
+}
+
+function buildSummary(topic) {
+  const sec = document.getElementById('summary-section');
+  sec.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'summary-card';
+  card.style.setProperty('--accent-color', topic.accent);
+  let html = `<h3>${topic.summary.title}</h3>`;
+  topic.summary.content.forEach(item => {
+    if (item.type==='p')       html += `<p>${item.text}</p>`;
+    if (item.type==='formula') html += `<div class="formula-box">${item.text.replace(/\n/g,'<br>')}</div>`;
+    if (item.type==='h4')      html += `<h4>${item.text}</h4>`;
+  });
+  card.innerHTML = html;
+  sec.appendChild(card);
+}
+
+function buildExercises(list, accent) {
+  const sec = document.getElementById('exercises-section');
+  sec.innerHTML = '';
+  list.forEach((ex, i) => {
+    const div = document.createElement('div');
+    div.className = 'exercise';
+    div.style.setProperty('--accent-color', accent);
+    div.innerHTML = `
+      <div class="exercise-num">Ejercicio ${i+1} de ${list.length}</div>
+      <div class="exercise-problem">${ex.problem}</div>
+      <button class="show-btn" onclick="toggleSolution(this)">Ver solución</button>
+      <div class="solution">
+        ${ex.steps.map((s,j)=>`<div class="solution-step"><div class="step-num">${j+1}</div><div class="step-text">${s}</div></div>`).join('')}
+        <div class="result-box">✓ ${ex.result}</div>
+      </div>`;
+    sec.appendChild(div);
+  });
+}
+
+// ── ESTADÍSTICA ESPECIAL ──────────────────────────────────────
+function buildEstadisticaSummary() {
+  const sec = document.getElementById('summary-section');
+  sec.innerHTML = `
+  <div class="summary-card" style="--accent-color:#c96bff">
+    <h3>Medidas de tendencia central</h3>
+    <p>La estadística descriptiva nos permite resumir un conjunto de datos con un solo valor representativo. Las tres medidas más importantes son la <strong>media</strong>, la <strong>mediana</strong> y la <strong>moda</strong>.</p>
+    <div class="formula-box">
+Media (promedio):
+  x̄ = (Σ datos) / n
+
+Mediana:
+  Valor central al ordenar los datos.
+  Si n es par: promedio de los dos centrales.
+
+Moda:
+  El valor que más se repite.
+  Puede haber más de una moda.
+    </div>
+
+    <h4>Datos Agrupados en Clases</h4>
+    <p>Cuando hay muchos datos, los agrupamos en <strong>intervalos o clases</strong>. Cada clase tiene: un límite inferior, un límite superior, una <strong>frecuencia (fi)</strong> y una <strong>marca de clase (xi)</strong> que es el punto medio del intervalo.</p>
+    <div class="formula-box">
+Marca de clase:   xi = (Límite inferior + Límite superior) / 2
+
+Media con datos agrupados:
+  x̄ = Σ(xi · fi) / n
+
+Frecuencia relativa:
+  hi = fi / n
+
+Frecuencia acumulada (Fi):
+  Suma de todas las frecuencias hasta esa clase
+    </div>
+
+    <h4>Ejemplo: Calificaciones de 30 estudiantes</h4>
+    <p>Las notas de un examen (escala 0–10) se organizaron en 5 clases. Observa cómo se construye la tabla de frecuencias:</p>
+
+    <div style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Clase (Intervalo)</th>
+          <th>Marca xi</th>
+          <th>Frec. fi</th>
+          <th>fi · xi</th>
+          <th>Frec. Acum. Fi</th>
+          <th>Frec. Relativa hi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>[2 – 4)</td><td>3.0</td><td>4</td><td>12.0</td><td>4</td><td>0.13</td></tr>
+        <tr><td>[4 – 6)</td><td>5.0</td><td>7</td><td>35.0</td><td>11</td><td>0.23</td></tr>
+        <tr><td>[6 – 7)</td><td>6.5</td><td>9</td><td>58.5</td><td>20</td><td>0.30</td></tr>
+        <tr><td>[7 – 8)</td><td>7.5</td><td>6</td><td>45.0</td><td>26</td><td>0.20</td></tr>
+        <tr><td>[8 – 10]</td><td>9.0</td><td>4</td><td>36.0</td><td>30</td><td>0.13</td></tr>
+        <tr class="highlight-row"><td><strong>TOTAL</strong></td><td>—</td><td><strong>30</strong></td><td><strong>186.5</strong></td><td>—</td><td><strong>1.00</strong></td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="formula-box">
+Media = Σ(xi·fi) / n = 186.5 / 30 ≈ 6.22
+    </div>
+
+    <h4>Representación Gráfica</h4>
+    <p>Los datos agrupados se visualizan de distintas formas. El <strong>histograma</strong> muestra barras por cada clase. El <strong>polígono de frecuencias</strong> une los puntos medios. El <strong>gráfico circular</strong> muestra la proporción de cada clase en el total.</p>
+
+    <div class="chart-title">HISTOGRAMA DE FRECUENCIAS</div>
+    <div class="chart-container"><canvas id="histChart"></canvas></div>
+
+    <div class="chart-title">POLÍGONO DE FRECUENCIAS</div>
+    <div class="chart-container"><canvas id="polyChart"></canvas></div>
+
+    <div class="chart-title">DISTRIBUCIÓN POR CLASE — GRÁFICO CIRCULAR</div>
+    <div class="chart-container" style="height:300px"><canvas id="pieChart"></canvas></div>
+  </div>`;
+
+  setTimeout(drawCharts, 120);
+}
+
+function buildEstadisticaExercises(accent) {
+  const exercises = [
+    {
+      problem:'Datos simples: 4, 7, 2, 9, 3. Calcula media, mediana y moda.',
+      steps:[
+        'MEDIA: Σ datos = 4+7+2+9+3 = 25 → 25/5 = 5',
+        'MEDIANA: ordenar → 2, 3, 4, 7, 9 → valor central (posición 3) = 4',
+        'MODA: ningún valor se repite → No existe moda',
+      ],
+      result:'Media = 5 · Mediana = 4 · Sin moda'
+    },
+    {
+      problem:'Datos: 2, 5, 3, 5, 7, 2, 5. ¿Cuál es la moda?',
+      steps:[
+        '2 aparece 2 veces · 3 aparece 1 vez · 7 aparece 1 vez',
+        '5 aparece 3 veces ← es el valor con mayor frecuencia',
+        'La moda es el valor que más se repite en el conjunto',
+      ],
+      result:'Moda = 5'
+    },
+    {
+      problem:'Datos agrupados: 3 datos en [0–5), 7 en [5–10), 5 en [10–15). Calcula la media.',
+      steps:[
+        'Marcas de clase: x₁=2.5, x₂=7.5, x₃=12.5',
+        'Σ(xi·fi) = 2.5×3 + 7.5×7 + 12.5×5 = 7.5+52.5+62.5 = 122.5',
+        'Total n = 3+7+5 = 15',
+        'Media = 122.5 / 15 ≈ 8.17',
+      ],
+      result:'Media ≈ 8.17'
+    },
+  ];
+  buildExercises(exercises, accent);
+}
+
+function drawCharts() {
+  if (chartsBuilt) return;
+  chartsBuilt = true;
+
+  const labels = ['[2–4)', '[4–6)', '[6–7)', '[7–8)', '[8–10]'];
+  const freqs  = [4, 7, 9, 6, 4];
+  const marks  = [3, 5, 6.5, 7.5, 9];
+  const gridC  = 'rgba(255,255,255,0.07)';
+  const textC  = '#9090b0';
+
+  const ctxH = document.getElementById('histChart');
+  if (ctxH) new Chart(ctxH, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label:'Frecuencia',
+        data:freqs,
+        backgroundColor:'rgba(201,107,255,0.50)',
+        borderColor:'#c96bff',
+        borderWidth:2,
+        borderRadius:5,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:textC,font:{size:13}},grid:{color:gridC}},
+        y:{ticks:{color:textC,font:{size:13},stepSize:2},grid:{color:gridC},
+           title:{display:true,text:'Frecuencia (fi)',color:textC,font:{size:13}}}
+      }
+    }
+  });
+
+  const ctxP = document.getElementById('polyChart');
+  if (ctxP) new Chart(ctxP, {
+    type:'line',
+    data:{
+      labels:marks,
+      datasets:[{
+        label:'Frecuencia',
+        data:freqs,
+        borderColor:'#c96bff',
+        backgroundColor:'rgba(201,107,255,0.12)',
+        pointBackgroundColor:'#c96bff',
+        pointRadius:7,
+        pointHoverRadius:9,
+        borderWidth:3,
+        fill:true,
+        tension:0.3,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{title:{display:true,text:'Marca de clase (xi)',color:textC,font:{size:13}},
+           ticks:{color:textC,font:{size:13}},grid:{color:gridC}},
+        y:{ticks:{color:textC,font:{size:13}},grid:{color:gridC},
+           title:{display:true,text:'Frecuencia (fi)',color:textC,font:{size:13}}}
+      }
+    }
+  });
+
+  const ctxPi = document.getElementById('pieChart');
+  if (ctxPi) new Chart(ctxPi, {
+    type:'doughnut',
+    data:{
+      labels,
+      datasets:[{
+        data:freqs,
+        backgroundColor:['#ff6b6b','#f0c040','#6bffb8','#5b8fff','#c96bff'],
+        borderColor:'#0a0a0f',
+        borderWidth:3,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:textC,font:{size:13},padding:18}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed} est. (${Math.round(ctx.parsed/30*100)}%)`}}
+      }
+    }
+  });
+}
+
+function toggleSolution(btn) {
+  const sol = btn.nextElementSibling;
+  sol.classList.toggle('visible');
+  btn.textContent = sol.classList.contains('visible') ? 'Ocultar solución' : 'Ver solución';
+}
+
+function goBack() {
+  document.getElementById('content-panel').style.display = 'none';
+  document.getElementById('topics-view').style.display = 'block';
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>{b.classList.remove('active');b.style.background='';b.style.color='';});
+  btn.classList.add('active');
+  btn.style.background = currentAccent;
+  btn.style.color = '#000';
+  document.querySelectorAll('.content-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(tab+'-section').classList.add('active');
+  // draw charts if switching to summary on estadistica
+  if (tab==='summary' && document.getElementById('histChart')) {
+    setTimeout(drawCharts, 100);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
